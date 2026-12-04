@@ -59,8 +59,9 @@ jobs:
           ENV_FILE: ${{ secrets.ENV_FILE }}
         run: |
           if [ -z "$ENV_FILE" ]; then
-            echo "::error::ENV_FILE secret is missing. Run setup_github_envs.sh to upload this project's .env.production"
-            exit 1
+            # static sites need no env; deploy with an empty .env (port falls back to the baked-in default)
+            echo "::warning::ENV_FILE secret is empty/missing - deploying with an empty .env. Run setup_github_envs.sh to upload this project's .env.production"
+            ENV_FILE="# no ENV_FILE secret set"
           fi
           B64=$(printf '%s' "$ENV_FILE" | base64 -w0)
           echo "::add-mask::$B64"
@@ -92,7 +93,7 @@ jobs:
             chmod 600 "$APP_DIR/.env"
             # port comes from PORT=... in this project's .env.production
             PORT=$(grep -oE '^(export )?PORT=.?[0-9]+' "$APP_DIR/.env" | tail -1 | grep -oE '[0-9]+$' || true)
-            PORT=${PORT:-3000}
+            PORT=${PORT:-3003}
             echo "Starting $APP on port $PORT"
             docker rm -f "$APP" 2>/dev/null || true
             docker run -d --name "$APP" --restart unless-stopped \
